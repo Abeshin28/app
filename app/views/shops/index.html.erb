@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>マップ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <%= csrf_meta_tags %>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+</head>
+<body>
+  <div class="iphone-container">
+    <h1 class="title">マップ</h1>
+
+    <form method="get" action="/">
+      <input type="text" name="address" placeholder="住所を入力" value="<%= params[:address] %>">
+      <input type="text" name="keyword" placeholder="キーワードを入力" value="<%= params[:keyword] %>">
+      <button type="submit">検索</button>
+    </form>
+
+    <div id="map"></div>
+    <div class="shop-list" id="shop-list"></div>
+
+    <nav class="tab-bar">
+      <div class="icon"><%= link_to map_path do %><%= image_tag "map.png" %><p>マップ</p><% end %></div>
+      <div class="icon"><%= link_to favorites_path do %><%= image_tag "list.png" %><p>リスト</p><% end %></div>
+      <div class="icon"><%= link_to setting_path do %><%= image_tag "setting.png" %><p>設定</p><% end %></div>
+    </nav>
+  </div>
+
+  <script>
+    const shops = <%= raw @shops_json.to_json %> || [];
+    const favorites = <%= raw @favorites_list.to_json %> || [];
+    const center = { lat: <%= @center[:lat] %>, lng: <%= @center[:lng] %> };
+    const map = L.map('map').setView([center.lat, center.lng], 15);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+    const shopListEl = document.getElementById('shop-list');
+
+    shops.forEach(shop => {
+      if (shop.lat && shop.lng) {
+        const marker = L.marker([shop.lat, shop.lng]).addTo(map);
+        const isFav = favorites.some(f =>
+          f[0] === shop.name && f[1] === shop.address && parseFloat(f[2]) === shop.lat && parseFloat(f[3]) === shop.lng
+        );
+
+        marker.bindPopup(`
+          <a href="${shop.url}" target="_blank"><strong>${shop.name}</strong></a><br>${shop.address}<br>
+        `);
+
+        const div = document.createElement('div');
+
+        div.innerHTML = `
+          <a href="#" data-lat="${shop.lat}" data-lng="${shop.lng}">${shop.name}</a>
+          <button class="fav-btn"
+                  data-name="${shop.name}"
+                  data-address="${shop.address}"
+                  data-url="${shop.url}"
+                  data-lat="${shop.lat}"
+                  data-lng="${shop.lng}"
+                  style="color: ${isFav ? 'red' : 'black'}">♥</button>
+        `;
+        shopListEl.appendChild(div);
+
+        div.querySelector('a').addEventListener('click', (e) => {
+          e.preventDefault();
+          map.setView([shop.lat, shop.lng], 20);
+          marker.openPopup();
+        });
+
+        div.querySelector('.fav-btn').addEventListener('click', async (e) => {
+          const btn = e.target;
+            if (btn.dataset.favorited === "true") {
+              return;
+            }
+          const payload = {
+            shop_name: btn.dataset.name,
+            shop_address: btn.dataset.address,
+            shop_url: btn.dataset.url,
+            shop_lat: btn.dataset.lat,
+            shop_lng: btn.dataset.lng
+          };
+
+          const res = await fetch('/favorites', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (res.ok) {
+            btn.style.color = 'red';
+            btn.dataset.favorited = "true";
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

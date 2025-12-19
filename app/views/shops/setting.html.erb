@@ -1,0 +1,24 @@
+<div class="iphone-container">
+  <h1 class="title">設定</h1>
+  <!-- タブバー -->
+  <nav class="tab-bar">
+    <div class="icon">
+      <%= link_to map_path do %>
+        <%= image_tag "map.png", alt: "マップ" %>
+        <p>マップ</p>
+      <% end %>
+    </div>
+    <div class="icon">
+      <%= link_to favorites_path do %>
+        <%= image_tag "list.png", alt: "リスト" %>
+        <p>リスト</p>
+      <% end %>
+    </div>
+    <div class="icon">
+      <%= link_to setting_path do %>
+        <%= image_tag "setting.png", alt: "設定" %>
+        <p>設定</p>
+      <% end %>
+    </div>
+  </nav>
+</div>
